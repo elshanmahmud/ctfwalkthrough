@@ -10,6 +10,7 @@ class PostResponse(BaseModel):
   slug: str
   content: Dict[str, Any]
   created_at: datetime
+  views: int = 0
 
   model_config = ConfigDict(from_attributes=True)
 
