@@ -1,8 +1,8 @@
 from datetime import datetime
-from sqlalchemy import Column, DateTime, Float, ForeignKey, Integer, String
+from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
-# from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship
 from .database import Base
 
 
@@ -20,6 +20,42 @@ class Post(Base):
   )
   views = Column(Integer, default=0, server_default="0", nullable=False)
 
+  comments = relationship(
+    "Comment",
+    back_populates="post",
+    cascade="all, delete-orphan",
+    passive_deletes=True,
+  )
 
-# class User(Base):
-  
+
+class User(Base):
+  __tablename__ = "users"
+
+  id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+  username = Column(String(50), unique=True, index=True, nullable=False)
+  email = Column(String(254), unique=True, index=True, nullable=True)
+  hashed_password = Column(String(255), nullable=True)
+  role = Column(String(20), nullable=False, default="user", server_default="user")
+  created_at = Column(
+    DateTime(timezone=True), server_default=func.now(), nullable=False
+  )
+
+  comments = relationship("Comment", back_populates="user")
+
+
+class Comment(Base):
+  __tablename__ = "comments"
+
+  id = Column(Integer, primary_key=True, index=True, autoincrement=True)
+  content = Column(Text, nullable=False)
+  post_id = Column(
+    Integer, ForeignKey("posts.id", ondelete="CASCADE"), index=True, nullable=False
+  )
+  user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
+  created_at = Column(
+    DateTime(timezone=True), server_default=func.now(), nullable=False
+  )
+
+  post = relationship("Post", back_populates="comments")
+  user = relationship("User", back_populates="comments")
+
