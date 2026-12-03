@@ -1,10 +1,9 @@
-from datetime import datetime
 from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
-from sqlalchemy.sql import func
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
-from .database import Base
+from sqlalchemy.sql import func
 
+from .database import Base
 
 
 class Post(Base):
@@ -15,9 +14,7 @@ class Post(Base):
   slug = Column(String, unique=True, index=True, nullable=False)
   summary = Column(String)
   content = Column(JSONB, nullable=False)
-  created_at = Column(
-    DateTime(timezone=True), server_default=func.now()
-  )
+  created_at = Column(DateTime(timezone=True), server_default=func.now())
   views = Column(Integer, default=0, server_default="0", nullable=False)
 
   comments = relationship(
@@ -58,4 +55,3 @@ class Comment(Base):
 
   post = relationship("Post", back_populates="comments")
   user = relationship("User", back_populates="comments")
-
