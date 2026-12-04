@@ -25,6 +25,8 @@ share/python-wheels/
 .installed.cfg
 *.egg
 MANIFEST
+codefetch/
+frontend/codefetch/
 
 # Virtual environments (Crucial: never commit your venv)
 backend/venv/
@@ -108,3 +110,4 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
