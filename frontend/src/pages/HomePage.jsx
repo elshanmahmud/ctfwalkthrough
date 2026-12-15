@@ -3,7 +3,13 @@ import { Link } from "react-router";
 import { apiRequest } from "../api/client";
 import PostMetadata from "../components/PostMetadata";
 
-async function requestPosts(searchTerm, { limit, offset, sort, category, difficulty, tag }) {
+const controlClass =
+  "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-sm text-slate-100 placeholder-slate-500 transition focus:border-sky-400 focus:outline-none";
+
+async function requestPosts(
+  searchTerm,
+  { limit, offset, sort, category, difficulty, tag },
+) {
   const params = new URLSearchParams({
     limit,
     offset: String(offset),
@@ -91,19 +97,29 @@ export default function HomePage() {
   }
 
   return (
-    <main style={{ maxWidth: 800, margin: "0 auto", padding: "0 20px" }}>
-      <h1>CTF &amp; Infra Write-Ups</h1>
+    <main className="mx-auto max-w-4xl px-4 pb-12 sm:px-6">
+      <h1 className="text-3xl font-bold tracking-tight text-slate-50">
+        CTF &amp; Infra Write-Ups
+      </h1>
 
-      <form onSubmit={handleSearch} style={{ display: "grid", gap: 8, marginBottom: 20 }}>
-        <div style={{ display: "flex", gap: 8 }}>
+      <form
+        onSubmit={handleSearch}
+        className="mt-5 mb-6 grid gap-3 rounded-xl border border-slate-800 bg-slate-900/80 p-4"
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
           <input
             type="text"
             placeholder="Search title, slug, or summary..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            style={{ flex: 1, padding: 8 }}
+            className={`${controlClass} flex-1`}
           />
-          <button type="submit">Search / Filter</button>
+          <button
+            type="submit"
+            className="cursor-pointer rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+          >
+            Search / Filter
+          </button>
           {(query || category || difficulty || tag) && (
             <button
               type="button"
@@ -114,49 +130,72 @@ export default function HomePage() {
                 setTag("");
                 loadPosts(0, "", { category: "", difficulty: "", tag: "" });
               }}
+              className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
             >
               Clear
             </button>
           )}
         </div>
-        <div style={{ display: "flex", flexWrap: "wrap", gap: 8 }}>
+
+        <div className="flex flex-wrap items-center gap-2.5">
           <select
             aria-label="Filter by category"
             value={category}
             onChange={(e) => setCategory(e.target.value)}
+            className={controlClass}
           >
             <option value="">All categories</option>
-            {["Web", "Pwn", "Crypto", "Reverse", "Forensics", "Misc", "Infra"].map((item) => (
-              <option key={item} value={item}>{item}</option>
-            ))}
+            {["Web", "Pwn", "Crypto", "Reverse", "Forensics", "Misc", "Infra"].map(
+              (item) => (
+                <option key={item} value={item}>
+                  {item}
+                </option>
+              ),
+            )}
           </select>
+
           <select
             aria-label="Filter by difficulty"
             value={difficulty}
             onChange={(e) => setDifficulty(e.target.value)}
+            className={controlClass}
           >
             <option value="">All difficulties</option>
             {["Easy", "Medium", "Hard", "Insane"].map((item) => (
-              <option key={item} value={item}>{item}</option>
+              <option key={item} value={item}>
+                {item}
+              </option>
             ))}
           </select>
+
           <input
             type="text"
             placeholder="Filter by tag"
             aria-label="Filter by tag"
             value={tag}
             onChange={(e) => setTag(e.target.value)}
+            className={`${controlClass} w-36`}
           />
-          <label>
+
+          <label className="flex items-center gap-2 text-xs text-slate-400">
             Sort
-            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value)}
+              className={controlClass}
+            >
               <option value="newest">Newest</option>
               <option value="views">Most viewed</option>
             </select>
           </label>
-          <label>
+
+          <label className="flex items-center gap-2 text-xs text-slate-400">
             Per page
-            <select value={limit} onChange={(e) => setLimit(e.target.value)}>
+            <select
+              value={limit}
+              onChange={(e) => setLimit(e.target.value)}
+              className={controlClass}
+            >
               <option value="10">10</option>
               <option value="20">20</option>
               <option value="50">50</option>
@@ -165,47 +204,69 @@ export default function HomePage() {
         </div>
       </form>
 
-      {error && <p style={{ color: "crimson" }}>{error}</p>}
-      {loading && <p>Loading write-ups...</p>}
+      {error && (
+        <p className="mb-4 rounded-lg border border-rose-500/30 bg-rose-950/40 px-3.5 py-2.5 text-sm text-rose-300">
+          {error}
+        </p>
+      )}
+      {loading && (
+        <p className="text-sm text-slate-400">Loading write-ups...</p>
+      )}
 
-      {!loading && posts.length === 0 && <p>No write-ups found yet.</p>}
+      {!loading && posts.length === 0 && (
+        <p className="rounded-xl border border-slate-800 bg-slate-900/60 p-6 text-sm text-slate-400">
+          No write-ups found yet.
+        </p>
+      )}
 
-      <div style={{ display: "grid", gap: 16 }}>
+      <div className="grid gap-4">
         {posts.map((post) => (
           <article
             key={post.id}
-            style={{ border: "1px solid #e2e8f0", padding: 16 }}
+            className="rounded-xl border border-slate-800 bg-slate-900/80 p-5 transition hover:border-slate-700"
           >
-            <h2 style={{ margin: "0 0 6px" }}>
-              <Link to={`/posts/${post.slug}`}>{post.title}</Link>
+            <h2 className="text-xl font-semibold tracking-tight text-slate-50">
+              <Link
+                to={`/posts/${post.slug}`}
+                className="transition hover:text-sky-400"
+              >
+                {post.title}
+              </Link>
             </h2>
             {post.summary && (
-              <p style={{ margin: "0 0 8px" }}>{post.summary}</p>
+              <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+                {post.summary}
+              </p>
             )}
             <PostMetadata post={post} />
-            <small>
+            <small className="block font-mono text-xs text-slate-400">
               Slug: {post.slug} · Views: {post.views}
             </small>
           </article>
         ))}
       </div>
+
       {!loading && (
         <nav
           aria-label="Write-up pagination"
-          style={{ display: "flex", justifyContent: "space-between", marginTop: 20 }}
+          className="mt-6 flex items-center justify-between"
         >
           <button
             type="button"
             disabled={offset === 0}
             onClick={() => loadPosts(Math.max(0, offset - Number(limit)))}
+            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Previous
           </button>
-          <span>Page {Math.floor(offset / Number(limit)) + 1}</span>
+          <span className="font-mono text-xs text-slate-400">
+            Page {Math.floor(offset / Number(limit)) + 1}
+          </span>
           <button
             type="button"
             disabled={posts.length < Number(limit)}
             onClick={() => loadPosts(offset + Number(limit))}
+            className="cursor-pointer rounded-lg border border-slate-700 bg-slate-800 px-3.5 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
           </button>

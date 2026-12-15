@@ -5,6 +5,9 @@ import { useAuth } from "../auth/authContext";
 import RichTextEditor from "../components/RichTextEditor";
 import PostMetadata from "../components/PostMetadata";
 
+const textareaClass =
+  "w-full rounded-lg border border-slate-700 bg-slate-950 p-3 text-sm text-slate-100 placeholder-slate-500 transition focus:border-sky-400 focus:outline-none";
+
 export default function WriteupPage() {
   const { slug } = useParams();
   const { user, isAdmin } = useAuth();
@@ -93,74 +96,114 @@ export default function WriteupPage() {
     }
   }
 
-  if (loading) return <p style={{ padding: 20 }}>Loading write-up...</p>;
+  if (loading) {
+    return (
+      <p className="mx-auto max-w-3xl px-4 py-8 text-sm text-slate-400">
+        Loading write-up...
+      </p>
+    );
+  }
   if (error && !post) {
     return (
-      <main style={{ maxWidth: 800, margin: "0 auto", padding: "0 20px" }}>
-        <p style={{ color: "crimson" }}>{error}</p>
-        <Link to="/">Back to write-ups</Link>
+      <main className="mx-auto max-w-3xl px-4 py-8 sm:px-6">
+        <p className="rounded-lg border border-rose-500/30 bg-rose-950/40 px-3.5 py-2.5 text-sm text-rose-300">
+          {error}
+        </p>
+        <p className="mt-4 text-sm">
+          <Link
+            to="/"
+            className="text-sky-400 hover:text-sky-300 hover:underline"
+          >
+            Back to write-ups
+          </Link>
+        </p>
       </main>
     );
   }
   if (!post) return null;
 
   return (
-    <main style={{ maxWidth: 800, margin: "0 auto", padding: "0 20px" }}>
-      <p>
-        <Link to="/">&larr; All write-ups</Link>
+    <main className="mx-auto max-w-3xl px-4 pb-14 sm:px-6">
+      <p className="mb-4 text-sm">
+        <Link
+          to="/"
+          className="text-sky-400 hover:text-sky-300 hover:underline"
+        >
+          &larr; All write-ups
+        </Link>
       </p>
-      <h1>{post.title}</h1>
-      <PostMetadata post={post} />
-      <p>
-        <small>Views: {post.views}</small>
-      </p>
-      {post.summary && (
-        <p>
-          <em>{post.summary}</em>
+
+      <article className="rounded-xl border border-slate-800 bg-slate-900/70 p-6 sm:p-8">
+        <h1 className="text-3xl font-bold tracking-tight text-slate-50">
+          {post.title}
+        </h1>
+        <PostMetadata post={post} />
+        <p className="font-mono text-xs text-slate-400">
+          Views: {post.views}
         </p>
-      )}
+        {post.summary && (
+          <p className="mt-3 border-l-2 border-slate-700 pl-3.5 text-sm italic text-slate-300">
+            {post.summary}
+          </p>
+        )}
 
-      <div style={{ marginTop: 20, marginBottom: 40 }}>
-        <RichTextEditor value={post.content} editable={false} />
-      </div>
+        <div className="mt-6">
+          <RichTextEditor value={post.content} editable={false} />
+        </div>
+      </article>
 
-      <hr />
-
-      <section style={{ marginTop: 24 }}>
-        <h3>Comments ({comments.length})</h3>
-        {error && <p style={{ color: "crimson" }}>{error}</p>}
+      <section className="mt-8 rounded-xl border border-slate-800 bg-slate-900/70 p-6">
+        <h3 className="text-lg font-semibold text-slate-100">
+          Comments ({comments.length})
+        </h3>
+        {error && (
+          <p className="mt-3 rounded-lg border border-rose-500/30 bg-rose-950/40 px-3.5 py-2 text-sm text-rose-300">
+            {error}
+          </p>
+        )}
 
         {user ? (
-          <form onSubmit={handleCommentSubmit} style={{ marginBottom: 24 }}>
+          <form onSubmit={handleCommentSubmit} className="mt-4 mb-6 grid gap-2.5">
             <textarea
               rows={3}
               placeholder="Write a comment..."
               value={commentText}
               onChange={(e) => setCommentText(e.target.value)}
-              style={{ width: "100%", padding: 8, marginBottom: 8 }}
+              className={textareaClass}
             />
-            <button type="submit">Post Comment</button>
+            <button
+              type="submit"
+              className="w-fit cursor-pointer rounded-lg bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+            >
+              Post Comment
+            </button>
           </form>
         ) : (
-          <p>
-            <Link to="/login">Log in</Link> to post a comment.
+          <p className="mt-3 mb-5 text-sm text-slate-400">
+            <Link
+              to="/login"
+              className="text-sky-400 hover:text-sky-300 hover:underline"
+            >
+              Log in
+            </Link>{" "}
+            to post a comment.
           </p>
         )}
 
-        <div style={{ display: "grid", gap: 12 }}>
+        <div className="grid gap-3">
           {comments.map((c) => {
             const canDelete = user && (user.id === c.user_id || isAdmin);
             const canEdit = user && user.id === c.user_id;
             return (
               <div
                 key={c.id}
-                style={{ border: "1px solid #e2e8f0", padding: 12 }}
+                className="rounded-lg border border-slate-800 bg-slate-950/80 p-4"
               >
-                <div
-                  style={{ display: "flex", justifyContent: "space-between" }}
-                >
-                  <strong>{c.user?.username || `User #${c.user_id}`}</strong>
-                  <div style={{ display: "flex", gap: 8 }}>
+                <div className="flex items-center justify-between gap-2">
+                  <strong className="text-sm font-semibold text-slate-100">
+                    {c.user?.username || `User #${c.user_id}`}
+                  </strong>
+                  <div className="flex gap-2">
                     {canEdit && editingCommentId !== c.id && (
                       <button
                         type="button"
@@ -168,6 +211,7 @@ export default function WriteupPage() {
                           setEditingCommentId(c.id);
                           setEditedCommentText(c.content);
                         }}
+                        className="cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
                       >
                         Edit
                       </button>
@@ -176,39 +220,50 @@ export default function WriteupPage() {
                       <button
                         type="button"
                         onClick={() => handleDeleteComment(c.id)}
+                        className="cursor-pointer rounded-md border border-rose-500/30 bg-rose-950/40 px-2.5 py-1 text-xs font-medium text-rose-300 transition hover:bg-rose-900/50"
                       >
                         Delete
                       </button>
                     )}
                   </div>
                 </div>
+
                 {editingCommentId === c.id ? (
                   <form
                     onSubmit={(e) => handleEditCommentSubmit(e, c.id)}
-                    style={{ display: "grid", gap: 8, marginTop: 8 }}
+                    className="mt-2.5 grid gap-2"
                   >
                     <textarea
                       rows={3}
                       value={editedCommentText}
                       onChange={(e) => setEditedCommentText(e.target.value)}
                       maxLength={5000}
+                      className={textareaClass}
                       required
                     />
-                    <div style={{ display: "flex", gap: 8 }}>
-                      <button type="submit">Save comment</button>
+                    <div className="flex gap-2">
+                      <button
+                        type="submit"
+                        className="cursor-pointer rounded-md bg-sky-500 px-3 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                      >
+                        Save comment
+                      </button>
                       <button
                         type="button"
                         onClick={() => {
                           setEditingCommentId(null);
                           setEditedCommentText("");
                         }}
+                        className="cursor-pointer rounded-md border border-slate-700 bg-slate-800 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
                       >
                         Cancel
                       </button>
                     </div>
                   </form>
                 ) : (
-                  <p style={{ margin: "8px 0 0" }}>{c.content}</p>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">
+                    {c.content}
+                  </p>
                 )}
               </div>
             );

@@ -1,50 +1,63 @@
-const API_BASE = (import.meta.env.VITE_API_BASE || "/api").replace(/\/$/, "");
+const API_BASE = (
+  import.meta.env.VITE_API_BASE ||
+  import.meta.env.VITE_API_URL ||
+  "/api"
+).replace(/\/$/, "");
+const TOKEN_KEY = "ctf_token";
 
 export function getToken() {
-  return localStorage.getItem("ctf_token");
+  return localStorage.getItem(TOKEN_KEY);
 }
 
 export function setToken(token) {
   if (token) {
-    localStorage.setItem("ctf_token", token);
+    localStorage.setItem(TOKEN_KEY, token);
   } else {
-    localStorage.removeItem("ctf_token");
+    localStorage.removeItem(TOKEN_KEY);
   }
 }
 
 export async function apiRequest(
   path,
-  { method = "GET", body, auth = false } = {},
+  { method = "GET", body, auth = false, headers = {} } = {},
 ) {
-  const headers = {};
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
+  const reqHeaders = { ...headers };
+  if (body !== undefined && !(body instanceof FormData)) {
+    reqHeaders["Content-Type"] = "application/json";
   }
   if (auth) {
     const token = getToken();
     if (token) {
-      headers.Authorization = `Bearer ${token}`;
+      reqHeaders.Authorization = `Bearer ${token}`;
     }
   }
 
-  const res = await fetch(`${API_BASE}${path}`, {
+  const response = await fetch(`${API_BASE}${path}`, {
     method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
+    headers: reqHeaders,
+    body:
+      body === undefined
+        ? undefined
+        : body instanceof FormData
+          ? body
+          : JSON.stringify(body),
   });
 
-  if (res.status === 204) {
+  if (response.status === 204) {
     return null;
   }
 
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message =
-      typeof data.detail === "string"
+  const data = await response.json().catch(() => null);
+  if (!response.ok) {
+    const detail =
+      typeof data?.detail === "string"
         ? data.detail
-        : `Request failed (${res.status})`;
-    throw new Error(message);
+        : Array.isArray(data?.detail)
+          ? data.detail.map((item) => item.msg || String(item)).join(", ")
+          : `Request failed (${response.status})`;
+    throw new Error(detail);
   }
+
   return data;
 }
 
@@ -54,18 +67,26 @@ export async function uploadImage(file) {
   if (token) {
     headers.Authorization = `Bearer ${token}`;
   }
-  const res = await fetch(`${API_BASE}/uploads`, {
+
+  const response = await fetch(`${API_BASE}/uploads`, {
     method: "POST",
     headers,
     body: file,
   });
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    const message =
+
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) {
+    throw new Error(
       typeof data.detail === "string"
         ? data.detail
-        : `Request failed (${res.status})`;
-    throw new Error(message);
+        : `Request failed (${response.status})`,
+    );
   }
-  return { ...data, url: `${API_BASE}${data.url}` };
+
+  return {
+    ...data,
+    url: data.url?.startsWith("http")
+      ? data.url
+      : `${API_BASE}${data.url}`,
+  };
 }
