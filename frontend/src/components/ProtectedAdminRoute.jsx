@@ -1,5 +1,5 @@
 import { Navigate } from "react-router";
-import { useAuth } from "../authContext";
+import { useAuth } from "../auth/authContext";
 
 export default function ProtectedAdminRoute({ children }) {
   const { user, loading, isAdmin } = useAuth();

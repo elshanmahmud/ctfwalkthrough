@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
-import { apiRequest } from "../api";
-import { useAuth } from "../authContext";
+import { apiRequest } from "../api/client";
+import { useAuth } from "../auth/authContext";
 import RichTextEditor from "../components/RichTextEditor";
+import PostMetadata from "../components/PostMetadata";
 
 export default function WriteupPage() {
   const { slug } = useParams();
@@ -11,6 +12,8 @@ export default function WriteupPage() {
   const [post, setPost] = useState(null);
   const [comments, setComments] = useState([]);
   const [commentText, setCommentText] = useState("");
+  const [editingCommentId, setEditingCommentId] = useState(null);
+  const [editedCommentText, setEditedCommentText] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
 
@@ -72,6 +75,24 @@ export default function WriteupPage() {
     }
   }
 
+  async function handleEditCommentSubmit(e, commentId) {
+    e.preventDefault();
+    if (!post || !editedCommentText.trim()) return;
+    setError("");
+    try {
+      await apiRequest(`/posts/${post.id}/comments/${commentId}`, {
+        method: "PATCH",
+        body: { content: editedCommentText.trim() },
+        auth: true,
+      });
+      setEditingCommentId(null);
+      setEditedCommentText("");
+      await loadComments(post.id);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
   if (loading) return <p style={{ padding: 20 }}>Loading write-up...</p>;
   if (error && !post) {
     return (
@@ -89,6 +110,7 @@ export default function WriteupPage() {
         <Link to="/">&larr; All write-ups</Link>
       </p>
       <h1>{post.title}</h1>
+      <PostMetadata post={post} />
       <p>
         <small>Views: {post.views}</small>
       </p>
@@ -128,6 +150,7 @@ export default function WriteupPage() {
         <div style={{ display: "grid", gap: 12 }}>
           {comments.map((c) => {
             const canDelete = user && (user.id === c.user_id || isAdmin);
+            const canEdit = user && user.id === c.user_id;
             return (
               <div
                 key={c.id}
@@ -137,16 +160,56 @@ export default function WriteupPage() {
                   style={{ display: "flex", justifyContent: "space-between" }}
                 >
                   <strong>{c.user?.username || `User #${c.user_id}`}</strong>
-                  {canDelete && (
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteComment(c.id)}
-                    >
-                      Delete
-                    </button>
-                  )}
+                  <div style={{ display: "flex", gap: 8 }}>
+                    {canEdit && editingCommentId !== c.id && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCommentId(c.id);
+                          setEditedCommentText(c.content);
+                        }}
+                      >
+                        Edit
+                      </button>
+                    )}
+                    {canDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteComment(c.id)}
+                      >
+                        Delete
+                      </button>
+                    )}
+                  </div>
                 </div>
-                <p style={{ margin: "8px 0 0" }}>{c.content}</p>
+                {editingCommentId === c.id ? (
+                  <form
+                    onSubmit={(e) => handleEditCommentSubmit(e, c.id)}
+                    style={{ display: "grid", gap: 8, marginTop: 8 }}
+                  >
+                    <textarea
+                      rows={3}
+                      value={editedCommentText}
+                      onChange={(e) => setEditedCommentText(e.target.value)}
+                      maxLength={5000}
+                      required
+                    />
+                    <div style={{ display: "flex", gap: 8 }}>
+                      <button type="submit">Save comment</button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCommentId(null);
+                          setEditedCommentText("");
+                        }}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </form>
+                ) : (
+                  <p style={{ margin: "8px 0 0" }}>{c.content}</p>
+                )}
               </div>
             );
           })}

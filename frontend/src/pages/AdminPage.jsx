@@ -1,37 +1,74 @@
 import { useEffect, useState } from "react";
-import { apiRequest } from "../api";
+import { apiRequest } from "../api/client";
 import RichTextEditor from "../components/RichTextEditor";
 
 const BLANK_CONTENT = {
   type: "doc",
   content: [{ type: "paragraph" }],
 };
+const CATEGORIES = [
+  "Web",
+  "Pwn",
+  "Crypto",
+  "Reverse",
+  "Forensics",
+  "Misc",
+  "Infra",
+];
+const DIFFICULTIES = ["Easy", "Medium", "Hard", "Insane"];
+
+function slugFromTitle(value) {
+  return value
+    .toLowerCase()
+    .trim()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
 
 export default function AdminPage() {
   const [posts, setPosts] = useState([]);
   const [editingId, setEditingId] = useState(null);
   const [title, setTitle] = useState("");
   const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
   const [summary, setSummary] = useState("");
+  const [category, setCategory] = useState("Misc");
+  const [difficulty, setDifficulty] = useState("Medium");
+  const [tagsText, setTagsText] = useState("");
+  const [isPublished, setIsPublished] = useState(true);
   const [content, setContent] = useState(BLANK_CONTENT);
   const [editorKey, setEditorKey] = useState(0);
   const [statusMsg, setStatusMsg] = useState("");
   const [error, setError] = useState("");
 
-  async function fetchPosts() {
-    const data = await apiRequest("/posts");
-    setPosts(data);
-  }
-
   useEffect(() => {
-    fetchPosts().catch((err) => setError(err.message));
+    let active = true;
+    async function fetchPosts() {
+      try {
+        const data = await apiRequest("/posts?limit=200", { auth: true });
+        if (active) setPosts(data);
+      } catch (err) {
+        if (active) setError(err.message);
+      }
+    }
+    fetchPosts();
+    return () => {
+      active = false;
+    };
   }, []);
 
   function resetForm() {
     setEditingId(null);
     setTitle("");
     setSlug("");
+    setSlugEdited(false);
     setSummary("");
+    setCategory("Misc");
+    setDifficulty("Medium");
+    setTagsText("");
+    setIsPublished(true);
     setContent(BLANK_CONTENT);
     setEditorKey((k) => k + 1);
   }
@@ -40,7 +77,12 @@ export default function AdminPage() {
     setEditingId(post.id);
     setTitle(post.title);
     setSlug(post.slug);
+    setSlugEdited(false);
     setSummary(post.summary || "");
+    setCategory(post.category || "Misc");
+    setDifficulty(post.difficulty || "Medium");
+    setTagsText((post.tags || []).join(", "));
+    setIsPublished(post.is_published ?? true);
     setContent(post.content || BLANK_CONTENT);
     setEditorKey((k) => k + 1);
     setStatusMsg("");
@@ -57,6 +99,17 @@ export default function AdminPage() {
       slug: slug.trim().toLowerCase(),
       summary: summary.trim() || null,
       content,
+      category,
+      difficulty,
+      tags: [
+        ...new Set(
+          tagsText
+            .split(",")
+            .map((tag) => tag.trim())
+            .filter(Boolean),
+        ),
+      ],
+      is_published: isPublished,
     };
 
     try {
@@ -73,10 +126,11 @@ export default function AdminPage() {
           body: payload,
           auth: true,
         });
-        setStatusMsg("Write-up published.");
+        setStatusMsg(isPublished ? "Write-up published." : "Draft saved.");
       }
       resetForm();
-      await fetchPosts();
+      const data = await apiRequest("/posts?limit=200", { auth: true });
+      setPosts(data);
     } catch (err) {
       setError(err.message);
     }
@@ -94,7 +148,8 @@ export default function AdminPage() {
         resetForm();
       }
       setStatusMsg("Write-up deleted.");
-      await fetchPosts();
+      const data = await apiRequest("/posts?limit=200", { auth: true });
+      setPosts(data);
     } catch (err) {
       setError(err.message);
     }
@@ -114,14 +169,20 @@ export default function AdminPage() {
           type="text"
           placeholder="Write-up Title"
           value={title}
-          onChange={(e) => setTitle(e.target.value)}
+          onChange={(e) => {
+            setTitle(e.target.value);
+            if (!slugEdited) setSlug(slugFromTitle(e.target.value));
+          }}
           required
         />
         <input
           type="text"
           placeholder="Slug (e.g. htb-lame-writeup)"
           value={slug}
-          onChange={(e) => setSlug(e.target.value)}
+          onChange={(e) => {
+            setSlug(e.target.value);
+            setSlugEdited(true);
+          }}
           required
         />
         <input
@@ -130,6 +191,46 @@ export default function AdminPage() {
           value={summary}
           onChange={(e) => setSummary(e.target.value)}
         />
+        <label>
+          Category
+          <select
+            value={category}
+            onChange={(e) => setCategory(e.target.value)}
+          >
+            {CATEGORIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          Difficulty
+          <select
+            value={difficulty}
+            onChange={(e) => setDifficulty(e.target.value)}
+          >
+            {DIFFICULTIES.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </label>
+        <input
+          type="text"
+          placeholder="Tags (comma-separated)"
+          value={tagsText}
+          onChange={(e) => setTagsText(e.target.value)}
+        />
+        <label style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <input
+            type="checkbox"
+            checked={isPublished}
+            onChange={(e) => setIsPublished(e.target.checked)}
+          />
+          Published (turn off to save as a draft)
+        </label>
 
         <RichTextEditor
           value={content}
@@ -165,6 +266,7 @@ export default function AdminPage() {
           >
             <div>
               <strong>{post.title}</strong> <small>({post.slug})</small>
+              {!post.is_published && <small> · Draft</small>}
             </div>
             <div style={{ display: "flex", gap: 8 }}>
               <button type="button" onClick={() => startEdit(post)}>

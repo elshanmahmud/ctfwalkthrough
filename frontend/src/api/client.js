@@ -47,3 +47,25 @@ export async function apiRequest(
   }
   return data;
 }
+
+export async function uploadImage(file) {
+  const headers = { "Content-Type": file.type };
+  const token = getToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  const res = await fetch(`${API_BASE}/uploads`, {
+    method: "POST",
+    headers,
+    body: file,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    const message =
+      typeof data.detail === "string"
+        ? data.detail
+        : `Request failed (${res.status})`;
+    throw new Error(message);
+  }
+  return { ...data, url: `${API_BASE}${data.url}` };
+}

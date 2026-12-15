@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
-import { useAuth } from "../authContext";
+import { Link, useNavigate } from "react-router";
+import { useAuth } from "../auth/authContext";
 
 export default function LoginPage() {
   const { login, register } = useAuth();
@@ -79,6 +79,11 @@ export default function LoginPage() {
               : "Sign Up"}
         </button>
       </form>
+      {mode === "login" && (
+        <p>
+          <Link to="/forgot-password">Forgot password?</Link>
+        </p>
+      )}
     </main>
   );
 }

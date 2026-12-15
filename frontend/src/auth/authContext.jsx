@@ -5,7 +5,7 @@ import {
   useEffect,
   useState,
 } from "react";
-import { apiRequest, getToken, setToken } from "./api";
+import { apiRequest, getToken, setToken } from "../api/client";
 
 const AuthContext = createContext(null);
 
@@ -15,11 +15,8 @@ export function AuthProvider({ children }) {
 
   const refreshUser = useCallback(async () => {
     if (!getToken()) {
-      setUser(null);
-      setLoading(false);
       return null;
     }
-    setLoading(true);
     try {
       const me = await apiRequest("/users/me", { auth: true });
       setUser(me);
@@ -34,16 +31,40 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshUser();
-  }, [refreshUser]);
+    if (!getToken()) return undefined;
+    let active = true;
+    async function loadUser() {
+      try {
+        const me = await apiRequest("/users/me", { auth: true });
+        if (active) setUser(me);
+      } catch {
+        if (active) {
+          setToken(null);
+          setUser(null);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    loadUser();
+    return () => {
+      active = false;
+    };
+  }, []);
 
   async function login(email, password) {
-    const data = await apiRequest("/token", {
-      method: "POST",
-      body: { email, password },
-    });
-    setToken(data.access_token);
-    return refreshUser();
+    setLoading(true);
+    try {
+      const data = await apiRequest("/token", {
+        method: "POST",
+        body: { email, password },
+      });
+      setToken(data.access_token);
+      return await refreshUser();
+    } catch (error) {
+      setLoading(false);
+      throw error;
+    }
   }
 
   async function register(username, email, password) {
@@ -67,6 +88,7 @@ export function AuthProvider({ children }) {
         isAdmin: user?.role === "admin",
         login,
         register,
+        refreshUser,
         logout,
       }}
     >
