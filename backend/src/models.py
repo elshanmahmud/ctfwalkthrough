@@ -1,4 +1,4 @@
-from sqlalchemy import Column, DateTime, ForeignKey, Integer, String, Text
+from sqlalchemy import Boolean, Column, DateTime, ForeignKey, Integer, String, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import relationship
 from sqlalchemy.sql import func
@@ -14,6 +14,14 @@ class Post(Base):
   slug = Column(String, unique=True, index=True, nullable=False)
   summary = Column(String)
   content = Column(JSONB, nullable=False)
+  category = Column(String(20), nullable=False, default="Misc", server_default="Misc")
+  difficulty = Column(
+    String(20), nullable=False, default="Medium", server_default="Medium"
+  )
+  tags = Column(JSONB, nullable=False, default=list, server_default="[]")
+  is_published = Column(
+    Boolean, nullable=False, default=True, server_default="true"
+  )
   created_at = Column(DateTime(timezone=True), server_default=func.now())
   views = Column(Integer, default=0, server_default="0", nullable=False)
 
@@ -51,6 +59,12 @@ class Comment(Base):
   user_id = Column(Integer, ForeignKey("users.id"), index=True, nullable=False)
   created_at = Column(
     DateTime(timezone=True), server_default=func.now(), nullable=False
+  )
+  updated_at = Column(
+    DateTime(timezone=True),
+    server_default=func.now(),
+    onupdate=func.now(),
+    nullable=False,
   )
 
   post = relationship("Post", back_populates="comments")

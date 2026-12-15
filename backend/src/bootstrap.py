@@ -3,11 +3,10 @@ from pydantic import EmailStr, TypeAdapter, ValidationError
 from .auth import hash_password
 from .config import settings
 from .database import Base, SessionLocal, engine
-from .models import User
+from .models import User  # noqa: F401 - ensures models are registered on Base.metadata
 
 
 def init_schema() -> None:
-  # Create only tables and indexes declared in the SQLAlchemy models.
   Base.metadata.create_all(bind=engine)
 
 

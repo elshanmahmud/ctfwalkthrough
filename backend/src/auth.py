@@ -33,7 +33,18 @@ def create_access_token(user_id: int) -> str:
     minutes=settings.access_token_expire_minutes
   )
   return jwt.encode(
-    {"sub": str(user_id), "exp": exp},
+    {"sub": str(user_id), "exp": exp, "purpose": "access"},
+    settings.jwt_secret_key,
+    algorithm=settings.jwt_algorithm,
+  )
+
+
+def create_password_reset_token(user_id: int) -> str:
+  exp = datetime.now(timezone.utc) + timedelta(
+    minutes=settings.password_reset_expire_minutes
+  )
+  return jwt.encode(
+    {"sub": str(user_id), "exp": exp, "purpose": "password_reset"},
     settings.jwt_secret_key,
     algorithm=settings.jwt_algorithm,
   )
@@ -57,6 +68,8 @@ def get_current_user(
       settings.jwt_secret_key,
       algorithms=[settings.jwt_algorithm],
     )
+    if payload.get("purpose", "access") != "access":
+      raise jwt.InvalidTokenError
     user_id = int(payload["sub"])
   except (jwt.InvalidTokenError, KeyError, TypeError, ValueError):
     raise unauthorized
@@ -65,6 +78,15 @@ def get_current_user(
   if user is None:
     raise unauthorized
   return user
+
+
+def get_optional_current_user(
+  credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+  db: Session = Depends(get_db),
+) -> User | None:
+  if credentials is None:
+    return None
+  return get_current_user(credentials, db)
 
 
 def require_admin(user: User = Depends(get_current_user)) -> User:

@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..auth import get_current_user
 from ..database import get_db
 from ..models import Comment, Post, User
-from ..schemas import CommentCreate, CommentResponse
+from ..schemas import CommentCreate, CommentResponse, CommentUpdate
 
 router = APIRouter(prefix="/posts/{post_id}/comments", tags=["comments"])
 
@@ -56,6 +56,35 @@ def create_comment(
     )
   db.refresh(new_comment)
   return new_comment
+
+
+@router.patch("/{comment_id}", response_model=CommentResponse)
+def update_comment(
+  post_id: int,
+  comment_id: int,
+  payload: CommentUpdate,
+  current_user: User = Depends(get_current_user),
+  db: Session = Depends(get_db),
+) -> Comment:
+  comment = (
+    db.query(Comment)
+    .filter(Comment.id == comment_id, Comment.post_id == post_id)
+    .first()
+  )
+  if not comment:
+    raise HTTPException(
+      status_code=status.HTTP_404_NOT_FOUND,
+      detail="No comment found with that ID for this post",
+    )
+  if comment.user_id != current_user.id:
+    raise HTTPException(
+      status_code=status.HTTP_403_FORBIDDEN,
+      detail="You can only edit your own comments",
+    )
+  comment.content = payload.content
+  db.commit()
+  db.refresh(comment)
+  return comment
 
 
 @router.delete("/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
