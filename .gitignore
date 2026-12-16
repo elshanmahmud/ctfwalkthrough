@@ -30,7 +30,7 @@ frontend/codefetch/
 
 # Virtual environments (Crucial: never commit your venv)
 backend/venv/
-backend/uploads/
+backend/data/uploads
 venv/
 ENV/
 env/

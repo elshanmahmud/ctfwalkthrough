@@ -1,9 +1,12 @@
 from dataclasses import dataclass
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 
 load_dotenv()
+
+DEFAULT_UPLOAD_DIR = str(Path(__file__).resolve().parent.parent / "data" / "uploads")
 
 
 @dataclass(frozen=True)
@@ -24,7 +27,7 @@ class Settings:
   admin_bootstrap_password: str | None = None
   max_upload_bytes: int = 5 * 1024 * 1024
   storage_backend: str = "local"
-  upload_dir: str = "/app/data/uploads"
+  upload_dir: str = DEFAULT_UPLOAD_DIR
   upload_url_prefix: str = "/uploads"
   s3_bucket: str | None = None
   s3_region: str = "auto"
@@ -61,7 +64,7 @@ def load_settings() -> Settings:
     admin_bootstrap_password=os.getenv("ADMIN_BOOTSTRAP_PASSWORD"),
     max_upload_bytes=int(os.getenv("MAX_UPLOAD_BYTES", str(5 * 1024 * 1024))),
     storage_backend=storage_backend,
-    upload_dir=os.getenv("UPLOAD_DIR", "/app/data/uploads"),
+    upload_dir=os.getenv("UPLOAD_DIR", DEFAULT_UPLOAD_DIR),
     upload_url_prefix="/" + os.getenv("UPLOAD_URL_PREFIX", "/uploads").strip("/"),
     s3_bucket=os.getenv("S3_BUCKET") or None,
     s3_region=os.getenv("S3_REGION", "auto"),

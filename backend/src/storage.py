@@ -7,13 +7,10 @@ from .config import Settings, settings
 
 class StorageBackend(Protocol):
   def save(self, filename: str, data: bytes, content_type: str) -> str:
-    """Persist uploaded bytes and return the URL used to access them."""
     ...
 
 
 class LocalStorage:
-  """Stores files on a local filesystem path (ideal for a Docker named volume)."""
-
   def __init__(self, upload_dir: str, url_prefix: str = "/uploads") -> None:
     self.upload_dir = Path(upload_dir).resolve()
     self.url_prefix = "/" + url_prefix.strip("/")
@@ -31,15 +28,12 @@ class LocalStorage:
   def save(self, filename: str, data: bytes, content_type: str) -> str:
     del content_type
     target = self._resolve_safe_file(filename)
-    target.mkdir = None  # ensure no accidental directory creation
     self.upload_dir.mkdir(parents=True, exist_ok=True)
     target.write_bytes(data)
     return f"{self.url_prefix}/{target.name}"
 
 
 class S3Storage:
-  """Stores files in an S3-compatible bucket (AWS S3 or Cloudflare R2)."""
-
   def __init__(self, cfg: Settings) -> None:
     if not cfg.s3_bucket:
       raise RuntimeError("S3_BUCKET must be set when STORAGE_BACKEND=s3")
