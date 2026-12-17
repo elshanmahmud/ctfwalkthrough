@@ -2,14 +2,23 @@
     encode zstd gzip
 
     handle_path /api/* {
-        reverse_proxy api:8000
+        reverse_proxy api:8000 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+        }
     }
 
     handle /uploads/* {
-        reverse_proxy api:8000
+        reverse_proxy api:8000 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+        }
     }
 
     handle {
-        reverse_proxy frontend:80
+        reverse_proxy frontend:80 {
+            header_up X-Real-IP {remote_host}
+            header_up X-Forwarded-For {remote_host}
+        }
     }
 }
